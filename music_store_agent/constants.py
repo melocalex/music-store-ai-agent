@@ -14,7 +14,9 @@ STORE_EMAIL = "contato@emporiodamusica.com.br"
 STORE_ADDRESS = "Rua 14 de Maio, 3200 — Centro, Campo Grande - MS, 79202-333"
 
 MODEL_PROVIDER = "google"
-DEFAULT_MODEL = f"{MODEL_PROVIDER}:gemini-3.8-flash"
+# The lite model answers first. On a free key the flash models were slower and at times past the
+# request deadline (measured 2026-12-07), so they wait behind it.
+DEFAULT_MODEL = f"{MODEL_PROVIDER}:gemini-3.5-flash-lite"
 MODEL_ENV = "MODEL"
 DEFAULT_FALLBACK_MODEL = f"{MODEL_PROVIDER}:gemini-3.6-flash"
 MODEL_FALLBACK_ENV = "MODEL_FALLBACK"
@@ -25,8 +27,7 @@ DEFAULT_OPENROUTER_MODEL = "anthropic/claude-haiku-5.5"
 OPENROUTER_APP_URL = "https://aria-music-store.streamlit.app/"
 OPENROUTER_APP_TITLE = "Aria"
 OPENROUTER_SETTINGS = {"openrouter_reasoning": {"enabled": False}}
-# The reserve is a lite model: the flash models allow few requests a day on a free key.
-DEFAULT_RESERVE_MODEL = f"{MODEL_PROVIDER}:gemini-3.5-flash-lite"
+DEFAULT_RESERVE_MODEL = f"{MODEL_PROVIDER}:gemini-3.8-flash"
 MODEL_RESERVE_ENV = "MODEL_RESERVE"
 MODEL_TIMEOUT_ENV = "MODEL_TIMEOUT_SECONDS"
 # One request gets one attempt on each model in turn, each under the timeout.

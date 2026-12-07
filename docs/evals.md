@@ -7,7 +7,7 @@
 ```bash
 python -m evals.run --stub --runs 1                 # offline, no key
 python -m evals.run --runs 3                        # live, with the app's chain (OpenRouter first when its key is set)
-python -m evals.run --runs 3 --model google:gemini-3.5-flash-lite
+python -m evals.run --runs 3 --model google:gemini-3.8-flash
 python -m evals.run --runs 3 --from late-order      # resume a stopped live run
 ```
 

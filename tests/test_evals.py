@@ -19,6 +19,7 @@ from evals.run import _case, _one_pass, _report, main
 from evals.score import score_case
 from evals.stamp import reference_day
 from music_store_agent.clock import pinned_day
+from music_store_agent.constants import DEFAULT_MODEL
 from music_store_agent.db import last_order_date, load_database
 from music_store_agent.failover import model_chain
 from music_store_agent.quality import render
@@ -177,7 +178,7 @@ def test_the_report_names_the_models_that_answered_and_the_tail_latency() -> Non
     )
     assert "P50 2000 ms, P95 8300 ms, max 9000 ms." in report
     assert "Mode: live, chain " in report
-    assert "google:gemini-3.8-flash." not in report.split("\n")[2]
+    assert f"{DEFAULT_MODEL}." not in report.split("\n")[2]
 
 
 def test_a_live_run_needs_one_of_the_two_keys(monkeypatch, capsys) -> None:
