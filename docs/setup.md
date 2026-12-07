@@ -38,13 +38,15 @@ A live answer needs a model key: `OPENROUTER_API_KEY` for the first model, `GOOG
 |---|---|---|
 | `OPENROUTER_API_KEY` | none | optional. With it, OpenRouter answers first and the Gemini models are the backup. Without it, OpenRouter is skipped |
 | `OPENROUTER_MODEL` | `anthropic/claude-haiku-5.5` | the OpenRouter model slug. Reasoning is turned off for it (`openrouter_reasoning: enabled false`), because a signed reasoning block sent back on a later request of the same turn can be refused with a 400 |
-| `MODEL` | `google:gemini-3.8-flash` | the first Gemini model |
+| `MODEL` | `google:gemini-3.5-flash-lite` | the first Gemini model, a lite one |
 | `MODEL_FALLBACK` | `google:gemini-3.6-flash` | the backup model |
-| `MODEL_RESERVE` | `google:gemini-3.5-flash-lite` | the last model, a lite one with a larger daily allowance |
+| `MODEL_RESERVE` | `google:gemini-3.8-flash` | the last model |
 | `MODEL_TIMEOUT_SECONDS` | `10` | seconds each model gets for one request, above 0 and at most 11.25 |
 | `MODEL_BREAKER_SECONDS` | `300` | seconds a model is skipped after an outage, 0 or more. `0` turns the breaker off |
 
-The model variables take any Pydantic AI id with the `google:` prefix. A cheaper choice is `google:gemini-3.5-flash-lite`. An id with another prefix, such as the old `google-gla:`, or a timeout or breaker window outside its range, stops the app at startup with a message, before any customer question.
+The lite model is first because of speed on a free key. Measured on 2026-12-07 with a few requests, it answered one request in about 1 second, `gemini-3.6-flash` took about 5, and `gemini-3.8-flash` returned a 503 or timed out. To put a flash model first, set `MODEL=google:gemini-3.8-flash`.
+
+The model variables take any Pydantic AI id with the `google:` prefix. An id with another prefix, such as the old `google-gla:`, or a timeout or breaker window outside its range, stops the app at startup with a message, before any customer question.
 
 ### Fallback, timeouts, and the breaker
 
@@ -56,7 +58,7 @@ After an outage, a circuit breaker skips that model for `MODEL_BREAKER_SECONDS`,
 
 The provider SDK does not retry by itself, so moving to the next model is the only retry. The whole turn, tool rounds and price-check retries included, stops after 45 seconds (`TURN_TIMEOUT_SECONDS`). Four 10-second attempts fit inside that budget, which is why the timeout cannot go above 11.25. If every model fails, or the turn runs out of time, the customer gets a fixed message: the rate-limit one if every model hit a limit, the quota one if every model spent its day, otherwise the provider one.
 
-When the fallback answers, the app logs a warning such as `fallback model google:gemini-3.6-flash answered after gemini-3.8-flash failed with ModelUnavailableError`. Opening the breaker and each skip also log a warning, such as `model google:gemini-3.8-flash skipped: breaker open for 287 more seconds`. Every failure also logs one warning with its type, HTTP status, and model, such as `provider error: ModelAuthenticationError status=401 model=gemini-3.8-flash` for a bad key, `turn failed: UnexpectedModelBehavior` for a reply that broke the schema. These lines go to stderr: the terminal for the CLI, the server log for the page. Answers from the primary are logged at info level, which shows only when logging is set to info. The log holds model ids and error types, never the key or the provider's response body.
+When the fallback answers, the app logs a warning such as `fallback model google:gemini-3.6-flash answered after gemini-3.5-flash-lite failed with ModelUnavailableError`. Opening the breaker and each skip also log a warning, such as `model google:gemini-3.5-flash-lite skipped: breaker open for 287 more seconds`. Every failure also logs one warning with its type, HTTP status, and model, such as `provider error: ModelAuthenticationError status=401 model=gemini-3.5-flash-lite` for a bad key, `turn failed: UnexpectedModelBehavior` for a reply that broke the schema. These lines go to stderr: the terminal for the CLI, the server log for the page. Answers from the primary are logged at info level, which shows only when logging is set to info. The log holds model ids and error types, never the key or the provider's response body.
 
 `.env.example` lists every variable:
 
@@ -119,7 +121,7 @@ The key stays on the server. The page has no key field. Without a key it says th
 | Seconds a model is skipped after an outage | 300 | `MODEL_BREAKER_SECONDS`, default `DEFAULT_BREAKER_SECONDS` |
 | Seconds a model is skipped after a rate limit, or a daily quota | 60, or 3600 | `RATE_LIMIT_BREAKER_SECONDS`, `QUOTA_BREAKER_SECONDS` |
 
-When the provider refuses, the customer gets a fixed message: one for a spent quota, one for the rate limit, and one for any other provider error the fallback could not absorb or a turn past 45 seconds. None of them shows a stack trace. They, and the price-check handoff, are in English when the customer's message reads as English, and in Portuguese otherwise. Mind the budget of the keys: a turn takes one model request per round of tool calls, plus one for the reply, plus any retry, and a request that falls over costs one request on each model it tries. A free Gemini key allows only about 20 requests a day on each flash model, so the OpenRouter model, which has its own spending limit, carries the traffic and the lite reserve the rest. While the breaker is open, a request costs one on the fallback only.
+When the provider refuses, the customer gets a fixed message: one for a spent quota, one for the rate limit, and one for any other provider error the fallback could not absorb or a turn past 45 seconds. None of them shows a stack trace. They, and the price-check handoff, are in English when the customer's message reads as English, and in Portuguese otherwise. Mind the budget of the keys: a turn takes one model request per round of tool calls, plus one for the reply, plus any retry, and a request that falls over costs one request on each model it tries. A free Gemini key allows only about 20 requests a day on each flash model, so the OpenRouter model, which has its own spending limit, carries the traffic, and the lite model carries it when OpenRouter is not set or fails. While the breaker is open, a request costs one on the fallback only.
 
 ## Live runs
 

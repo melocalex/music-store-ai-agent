@@ -43,9 +43,9 @@ sequenceDiagram
 | Role | Variable | Default |
 |---|---|---|
 | First, when `OPENROUTER_API_KEY` is set | `OPENROUTER_MODEL` | `anthropic/claude-haiku-5.5` |
-| Primary | `MODEL` | `google:gemini-3.8-flash` |
+| Primary | `MODEL` | `google:gemini-3.5-flash-lite` |
 | Fallback | `MODEL_FALLBACK` | `google:gemini-3.6-flash` |
-| Reserve | `MODEL_RESERVE` | `google:gemini-3.5-flash-lite` |
+| Reserve | `MODEL_RESERVE` | `google:gemini-3.8-flash` |
 
 Each model in the chain is a `GuardedModel` from `failover.py`. Its request runs in a task of its own under a hard deadline, 10 seconds by default (`MODEL_TIMEOUT_SECONDS`). At the deadline the task is cancelled and left behind, never awaited, and the wrapper raises `ModelRequestTimeout`, so a socket that ignores cancellation cannot hold the turn. The same value goes to the HTTP client as its timeout for each attempt, and provider SDK retries are set to 0. An outage or a limit sends that same request to the next model with a fresh deadline: `ModelUnavailableError` for a 503, `ModelServerError` for another 5xx, `ModelConnectionError`, or `ModelRequestTimeout`, and a `ModelRateLimitError` or `ModelQuotaExceededError` for a 429, which is also what OpenRouter's 402 out-of-credit maps to. An HTTP 400 also moves the request on, without opening the breaker. Any other error, such as a bad key or an unknown model, is raised from the model that failed. When every model fails, `FallbackModel` raises a `FallbackExceptionGroup`, and `run_turn` reads its causes: the rate-limit message if all were limits, the quota message if all spent their day, otherwise the provider message.
 

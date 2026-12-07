@@ -160,7 +160,7 @@ music-store-ai-agent/
 | A percent written in words, as in "cinco por cento" | The percent check reads digits only |
 | Carnival or Corpus Christi | The dates are computed from Easter and flagged, but the store has no set hours for them, so Aria does not confirm hours and hands off. Good Friday is closed |
 | Freight to another city | Not calculated. The team quotes it |
-| A model is down, past 10 seconds, or at its rate limit or out of credit | The request moves to the next model: Claude Haiku 5.5 on OpenRouter, then Gemini 3.8 Flash, 3.6 Flash and 3.5 Flash-Lite. A failed model is skipped for five minutes after an outage, one minute after a rate limit, one hour after a spent quota. If all fail, or the turn passes 45 seconds, a short message says why |
+| A model is down, past 10 seconds, or at its rate limit or out of credit | The request moves to the next model: Claude Haiku 5.5 on OpenRouter, then Gemini 3.5 Flash-Lite, 3.6 Flash and 3.8 Flash. A failed model is skipped for five minutes after an outage, one minute after a rate limit, one hour after a spent quota. If all fail, or the turn passes 45 seconds, a short message says why |
 | The visitor switches tabs or the page reconnects during an answer | The question is saved first and the answer is produced off the page's script, so it appears when the page comes back |
 | Every model is down or at its limit | A short message says which: try again in a moment, quota spent, or service down |
 | A live eval score | None is committed yet |
